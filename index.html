@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><style data-nova-svg-paint="">@layer nova-svg-edits,nova-svg-inline;</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>升级打怪吃到一口广式脆皮鸭</title>
+<style>
+@font-face{
+  font-family:'FusionPixel';
+  src:url('assets/fonts/FusionPixel12.woff2') format('woff2'),
+      url('assets/fonts/FusionPixel12.woff') format('woff');
+  font-weight:400; font-style:normal; font-display:block;
+}
+@font-face{
+  font-family:'PressStart';
+  src:url('assets/fonts/PressStart2P.woff2') format('woff2');
+  font-weight:400; font-style:normal; font-display:block;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;background:#07060d;}
+body{
+  display:flex;align-items:center;justify-content:center;
+  font-family:'FusionPixel','PressStart',monospace;
+  -webkit-font-smoothing:none;
+  background:
+    radial-gradient(ellipse at center,#141024 0%,#07060d 75%);
+}
+
+#stage{
+  position:relative;
+  width:min(100vw, calc(100vh * 16 / 9));
+  height:min(100vh, calc(100vw * 9 / 16));
+  container-type:size;
+  background:#000;
+  overflow:hidden;
+  cursor:pointer;
+  box-shadow:0 0 0 3px #2a2440, 0 0 60px rgba(0,0,0,.9);
+  image-rendering:pixelated;
+  user-select:none;
+}
+#stage.shake{animation:shake .28s steps(2) 3;}
+@keyframes shake{
+  0%{transform:translate(0,0);}
+  25%{transform:translate(-.6cqw,.3cqh);}
+  50%{transform:translate(.6cqw,-.3cqh);}
+  75%{transform:translate(-.3cqw,-.4cqh);}
+  100%{transform:translate(0,0);}
+}
+
+#screen{
+  position:absolute;inset:0;width:100%;height:100%;
+  image-rendering:pixelated;image-rendering:crisp-edges;
+}
+
+/* CRT overlay */
+#crt{
+  position:absolute;inset:0;pointer-events:none;z-index:40;
+  background:repeating-linear-gradient(0deg,
+    rgba(0,0,0,.18) 0px, rgba(0,0,0,.18) 1px,
+    rgba(0,0,0,0) 2px, rgba(0,0,0,0) 4px);
+  mix-blend-mode:multiply;
+}
+#vignette{
+  position:absolute;inset:0;pointer-events:none;z-index:41;
+  background:radial-gradient(ellipse at center,
+    rgba(0,0,0,0) 55%, rgba(0,0,0,.45) 100%);
+}
+#flicker{
+  position:absolute;inset:0;pointer-events:none;z-index:42;
+  background:rgba(120,140,255,.03);
+  animation:flick 4s steps(1) infinite;
+}
+@keyframes flick{
+  0%,97%{opacity:.4;} 98%{opacity:.9;} 99%{opacity:.2;} 100%{opacity:.4;}
+}
+
+#ui{position:absolute;inset:0;z-index:20;pointer-events:none;}
+
+/* ---------- HUD ---------- */
+.panel{
+  position:absolute;
+  background:linear-gradient(#1b1636ee,#0d0a1cee);
+  border:2px solid #e8e0ff;
+  box-shadow:inset 0 0 0 2px #3a2f63, 0 3px 0 #00000088;
+  padding:1.4cqh 1.4cqw;
+  opacity:0;transition:opacity .3s;
+}
+.panel.show{opacity:1;}
+#heroPanel{top:2.4cqh;left:2cqw;width:30cqw;}
+#enemyPanel{top:2.4cqh;right:2cqw;width:26cqw;text-align:right;}
+.pname{
+  font-size:2.5cqh;color:#ffe27a;letter-spacing:.2cqw;
+  display:flex;justify-content:space-between;align-items:baseline;
+  margin-bottom:.8cqh;
+}
+#enemyPanel .pname{justify-content:flex-end;gap:1cqw;}
+.lv{color:#8fe3ff;font-size:2.1cqh;}
+.bar{
+  position:relative;height:2.4cqh;background:#2a2340;
+  border:2px solid #000;box-shadow:inset 0 0 0 1px #5a4f8a;
+  margin-bottom:.7cqh;
+}
+.bar > i{
+  display:block;height:100%;width:100%;
+  transition:width .35s steps(8);
+  background:linear-gradient(#7dff7a,#2fbf3a);
+}
+.bar.hp > i.low{background:linear-gradient(#ffd24a,#e08a1a);}
+.bar.hp > i.crit{background:linear-gradient(#ff6a6a,#c81f1f);}
+.bar.exp > i{background:linear-gradient(#7ad7ff,#2f7fe0);}
+.bar .txt{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:1.7cqh;color:#fff;text-shadow:1px 1px 0 #000;
+  font-family:'PressStart','FusionPixel',monospace;
+}
+.barlabel{font-size:1.6cqh;color:#b9aee6;margin-bottom:.2cqh;}
+
+/* ---------- Dialogue ---------- */
+#dlg{
+  position:absolute;left:3cqw;right:3cqw;bottom:3.2cqh;
+  min-height:20cqh;
+  background:linear-gradient(#141033f2,#0a0820f2);
+  border:2px solid #f0ecff;
+  box-shadow:inset 0 0 0 2px #463a7a, 0 4px 0 #000000aa;
+  padding:2.2cqh 2.4cqw 2cqh;
+  opacity:0;transform:translateY(2cqh);
+  transition:opacity .22s, transform .22s;
+}
+#dlg.show{opacity:1;transform:translateY(0);}
+#speaker{
+  position:absolute;top:-3.4cqh;left:2cqw;
+  background:#ffe27a;color:#2a1a00;
+  border:2px solid #f0ecff;box-shadow:0 2px 0 #000a;
+  padding:.5cqh 1.4cqw;font-size:max(2.3cqh,11px);letter-spacing:.15cqw;
+  white-space:nowrap;
+}
+#speaker.narr{background:#8fe3ff;color:#00202e;}
+#text{
+  font-size:max(2.85cqh,12px);line-height:1.65;color:#f2eeff;
+  letter-spacing:.12cqw;min-height:6cqh;
+  text-shadow:1px 1px 0 #000;
+}
+#caret{
+  position:absolute;right:2cqw;bottom:1cqh;
+  font-size:2.4cqh;color:#ffe27a;
+  animation:bob .7s steps(2) infinite;
+}
+@keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(.6cqh);}}
+
+/* ---------- Title ---------- */
+#title{
+  position:absolute;inset:0;z-index:30;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;gap:2.4cqh;
+  background:linear-gradient(#0b0722cc,#1a0f2eee);
+  transition:opacity .6s;
+}
+#title.hide{opacity:0;pointer-events:none;}
+#title .sub{
+  font-family:'PressStart','FusionPixel',monospace;
+  font-size:1.9cqh;color:#8fe3ff;letter-spacing:.3cqw;
+}
+#title h1{
+  font-size:max(6.4cqh,22px);line-height:1.25;color:#ffe27a;
+  letter-spacing:.2cqw;
+  text-shadow:
+    .5cqh .5cqh 0 #c8451f,
+    1cqh 1cqh 0 #000;
+}
+#title h1 .hl{color:#ff9a3c;}
+#press{
+  margin-top:2cqh;font-size:max(2.8cqh,12px);color:#fff;letter-spacing:.3cqw;
+  animation:blink 1s steps(2) infinite;
+}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+#title .foot{
+  position:absolute;bottom:3cqh;font-size:1.8cqh;color:#8a7fc0;
+  letter-spacing:.2cqw;
+}
+
+/* ---------- Center banners ---------- */
+.banner{
+  position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);
+  z-index:25;pointer-events:none;text-align:center;opacity:0;
+  transition:opacity .25s;
+}
+.banner.show{opacity:1;}
+.banner .big{
+  font-size:7cqh;color:#ffe27a;letter-spacing:.3cqw;
+  text-shadow:.6cqh .6cqh 0 #c8451f, 1.2cqh 1.2cqh 0 #000;
+}
+.banner .small{
+  margin-top:1.4cqh;font-size:2.6cqh;color:#8fe3ff;letter-spacing:.2cqw;
+  text-shadow:1px 1px 0 #000;
+}
+
+/* ---------- Floating combat text ---------- */
+.dmg{
+  position:absolute;z-index:26;pointer-events:none;
+  font-family:'PressStart','FusionPixel',monospace;
+  font-size:3.4cqh;color:#fff;
+  text-shadow:.4cqh .4cqh 0 #000, 0 0 .6cqh #000;
+  animation:floatUp 1s steps(10) forwards;
+  transform:translate(-50%,-50%);
+}
+.dmg.heal{color:#7dff7a;}
+.dmg.exp{color:#7ad7ff;font-size:2.6cqh;}
+@keyframes floatUp{
+  0%{opacity:0;transform:translate(-50%,-30%) scale(.6);}
+  20%{opacity:1;transform:translate(-50%,-60%) scale(1.15);}
+  100%{opacity:0;transform:translate(-50%,-190%) scale(1);}
+}
+
+/* ---------- Mute button ---------- */
+#mute{
+  position:absolute;top:2.4cqh;left:50%;transform:translateX(-50%);z-index:35;
+  pointer-events:auto;cursor:pointer;
+  width:5.4cqh;height:5.4cqh;
+  background:#1b1636ee;border:2px solid #e8e0ff;
+  box-shadow:inset 0 0 0 2px #3a2f63;
+  color:#ffe27a;font-size:2.6cqh;line-height:1;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'FusionPixel',monospace;
+  opacity:0;transition:opacity .3s;
+}
+#mute.show{opacity:1;}
+#mute:hover{background:#2a2350;}
+
+/* ---------- End screen ---------- */
+#end{
+  position:absolute;inset:0;z-index:28;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2cqh;background:#07061aee;
+  opacity:0;pointer-events:none;transition:opacity .8s;
+}
+#end.show{opacity:1;pointer-events:auto;}
+#end .fin{font-size:8cqh;color:#ffe27a;letter-spacing:.6cqw;text-shadow:.6cqh .6cqh 0 #c8451f,1.2cqh 1.2cqh 0 #000;}
+#end .credits{font-size:2.3cqh;color:#b9aee6;line-height:2;letter-spacing:.2cqw;text-align:center;}
+#replay{
+  margin-top:2cqh;pointer-events:auto;cursor:pointer;
+  font-family:'FusionPixel',monospace;
+  font-size:2.8cqh;color:#2a1a00;background:#ffe27a;
+  border:2px solid #f0ecff;box-shadow:0 4px 0 #000a;
+  padding:1.2cqh 3cqw;letter-spacing:.2cqw;
+}
+#replay:active{transform:translateY(2px);box-shadow:0 2px 0 #000a;}
+
+/* ---------- portrait hint ---------- */
+#rotate{
+  position:absolute;left:50%;bottom:1.6cqh;transform:translateX(-50%);
+  z-index:36;pointer-events:none;
+  font-size:max(1.8cqh,10px);color:#8fe3ff;letter-spacing:.2cqw;
+  text-shadow:1px 1px 0 #000;white-space:nowrap;
+  display:none;
+}
+@media (orientation:portrait){#rotate{display:block;}}
+</style>
+</head>
+<body>
+<div id="stage" data-section-id="stage">
+  <canvas id="screen" width="160" height="90"></canvas>
+  <div id="rotate">↻ 横屏观看体验更佳</div>
+
+  <div id="ui">
+    <div class="panel" id="heroPanel">
+      <div class="pname"><span data-edit-id="span-1303">勇者</span><span class="lv" id="lvTxt" data-edit-id="span-lvtxt">Lv.1</span></div>
+      <div class="barlabel">HP</div>
+      <div class="bar hp"><i id="hpFill"></i><span class="txt" id="hpTxt" data-edit-id="span-hptxt">50/50</span></div>
+      <div class="barlabel">EXP</div>
+      <div class="bar exp"><i id="expFill" style="width:0%"></i></div>
+    </div>
+    <div class="panel" id="enemyPanel">
+      <div class="pname"><span id="enName" data-edit-id="span-enname">史莱姆</span></div>
+      <div class="bar hp"><i id="enFill"></i></div>
+    </div>
+  </div>
+
+  <div id="dlg">
+    <div id="speaker">勇者</div>
+    <div id="text"></div>
+    <div id="caret">▼</div>
+  </div>
+
+  <div class="banner" id="banner">
+    <div class="big" id="banBig"></div>
+    <div class="small" id="banSmall"></div>
+  </div>
+
+  <button id="mute" title="音乐">♪</button>
+
+  <div id="title">
+    <div class="sub">— 16-BIT PIXEL RPG 短片 —</div>
+    <h1 data-edit-id="h1-a976">升级打怪<br>吃到一口<br><span class="hl">广式脆皮鸭</span></h1>
+    <div id="press">▶ 点击开始</div>
+    <div class="foot">点击 / 空格 推进剧情</div>
+  </div>
+
+  <div id="end">
+    <div class="fin">— 完 —</div>
+    <div class="credits">
+      勇者 · 终于吃到了那一口脆皮鸭<br>
+      HP 全满 · 幸福度 MAX<br><br>
+      感谢观看
+    </div>
+    <button id="replay" data-edit-id="button-replay">↻ 再看一遍</button>
+  </div>
+
+  <div id="crt"></div>
+  <div id="vignette"></div>
+  <div id="flicker"></div>
+</div>
+
+<script>
+/* =========================================================
+   升级打怪吃到一口广式脆皮鸭 —— 16-bit pixel RPG 短片
+   ========================================================= */
+const stage=document.getElementById('stage');
+const cv=document.getElementById('screen');
+const ctx=cv.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+const W=160,H=90;
+
+/* ---------- palette ---------- */
+const P={
+  K:'#1b1430', S:'#f6c89a', H:'#5a3a1e', R:'#d84040', r:'#9c2a2a',
+  M:'#b8c4d8', m:'#6e7a90', B:'#7a4a22', Y:'#f2c744', W:'#ffffff',
+  G:'#4fc94f', g:'#2f8f3a', O:'#e08a2b', o:'#a85a1a', y:'#ffd76a',
+  P:'#8a4fd0', p:'#5a2a9a', D:'#3a2a4a', d:'#241a30', E:'#ff3b3b',
+  N:'#8b5a2b', n:'#5e3a16', C:'#f0ece0', c:'#c9c2b0', T:'#ff9a3c'
+};
+
+/* ---------- sprites ---------- */
+const HERO=[
+'................',
+'.....KKKKKK.....',
+'....KHHHHHHK....',
+'....KSSSSSSK....',
+'....KSKSSKSK....',
+'....KSSSSSSK....',
+'.....KSSSSK.....',
+'......KKKK......',
+'....KRRRRRRK....',
+'...KMRRRRRRMK...',
+'...KMRRYYRRMK...',
+'....KYYYYYYK....',
+'....KBBKKBBK....',
+'....KBBKKBBK....',
+'....KKK..KKK....',
+'................'];
+
+const HERO_HAPPY=[
+'................',
+'.....KKKKKK.....',
+'....KHHHHHHK....',
+'....KSSSSSSK....',
+'....KSKSSKSK....',
+'....KSSSSSSK....',
+'.....KSSSSK.....',
+'......KKKK......',
+'....KRRRRRRK....',
+'...KMRRRRRRMK...',
+'...KMRRYYRRMK...',
+'....KYYYYYYK....',
+'....KBBKKBBK....',
+'....KBBKKBBK....',
+'....KKK..KKK....',
+'................'];
+
+const SLIME=[
+'................',
+'................',
+'................',
+'.....KKKKK......',
+'....KGGGGGK.....',
+'...KGGGGGGGK....',
+'..KGWGGGGGGGK...',
+'..KGWGGGGGGGK...',
+'..KGGGGGGGGGK...',
+'..KGKGGGGKGGK...',
+'..KGGGGGGGGGK...',
+'..KGGKKKKKGGK...',
+'...KGGGGGGGGK...',
+'....KGGGGGGK....',
+'.....KKKKKK.....',
+'................'];
+
+const GOBLIN=[
+'................',
+'..K..........K..',
+'..KGK......KGK..',
+'..KGGKKKKKGGK...',
+'...KGGGGGGGGK...',
+'...KGKGGGGKGGK..',
+'...KGGGGGGGGK...',
+'....KGGKKGGK....',
+'.....KKKKKK.....',
+'....KRRRRRRK....',
+'...KKRRRRRRKK...',
+'..KGKRRRRRRKGK..',
+'..KGGKRRRRKGGK..',
+'...KKKKKKKKKK...',
+'....KBBKKBBK....',
+'....KKK..KKK....'];
+
+const BOSS=[
+'........................',
+'...YY..............YY...',
+'....YY............YY....',
+'.....YY..........YY.....',
+'......YYYYYYYYYYYY......',
+'.....KPPPPPPPPPPPPK.....',
+'....KPPPPPPPPPPPPPPK....',
+'....KPPRRPPPPPPRRPPK....',
+'....KPPRRPPPPPPRRPPK....',
+'....KPPPPPPPPPPPPPPK....',
+'.....KPPPPKKKKPPPPK.....',
+'......KPPPPPPPPPPK......',
+'.......KKKKKKKKKK.......',
+'....KDDDDDDDDDDDDDDK....',
+'...KDDDDDDDDDDDDDDDDK...',
+'..KDDKPPPPPPPPPPPPKDDK..',
+'..KDDKPPYYYYYYPPPPKDDK..',
+'..KDDKPPYYYYYYPPPPKDDK..',
+'..KDDDKPPPPPPPPPPKDDDK..',
+'..KDDDDKPPPPPPPPKDDDDK..',
+'...KDDDDKKKKKKKKDDDDK...',
+'.....KKDDDDDDDDDDKK.....',
+'........KDDK..KDDK......',
+'........KKKK..KKKK......'];
+
+const DUCK=[
+'................................',
+'..............KKKK..............',
+'.............KOOOOKK............',
+'............KOyyOOOOK...........',
+'...........KOyOOOOOOOK..........',
+'..........KOyOOOOOOOOOK.........',
+'.........KOOOOOOOOOOOOOK........',
+'........KOOOOOOOOOOOOOOOK.......',
+'.......KOyOOOOOOOOOOOOOOOK......',
+'......KOyOOOOOOOOOOOOOOOOOK.....',
+'.....KOOOOOOOOOOOOOOOOOOOOOK....',
+'....KOOOOOOOOOOOOOOOOOOOOOOOK...',
+'...KOooOOOOOOOOOOOOOOOOOOooOK...',
+'..KOooOOOOOOOOOOOOOOOOOOOOooOK..',
+'.KKooKKKKKKKKKKKKKKKKKKKKKKooKK.',
+'.KOOOOOOOOOOOOOOOOOOOOOOOOOOOOK.',
+'..KKCCCCCCCCCCCCCCCCCCCCCCCCCKK.',
+'...KKCCCCCCCCCCCCCCCCCCCCCCKK...',
+'.....KKKKKKKKKKKKKKKKKKKKKK.....',
+'................................'];
+
+/* ---------- draw helpers ---------- */
+function px(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+function sprite(map,x,y,scale=1,flip=false){
+  for(let r=0;r<map.length;r++){
+    const row=map[r];
+    for(let c=0;c<row.length;c++){
+      const ch=flip?row[row.length-1-c]:row[c];
+      const col=P[ch];
+      if(col)px(x+c*scale,y+r*scale,scale,scale,col);
+    }
+  }
+}
+/* all-white palette for hit-flash silhouettes */
+const WHITE_PAL=new Proxy({},{get:(_,ch)=> ch==='.'?undefined:'#ffffff'});
+function spritePal(map,pal,x,y,scale=1,flip=false){
+  for(let r=0;r<map.length;r++){
+    const row=map[r];
+    for(let c=0;c<row.length;c++){
+      const ch=flip?row[row.length-1-c]:row[c];
+      const col=pal[ch];
+      if(col)px(x+c*scale,y+r*scale,scale,scale,col);
+    }
+  }
+}
+function band(y0,y1,c){px(0,y0,W,y1-y0,c);}
+
+/* ---------- backgrounds ---------- */
+function bgVillage(t){
+  band(0,22,'#5aa9e6');band(22,40,'#7cc0ee');band(40,54,'#a8daf5');
+  // clouds
+  const cx=(t*0.15)%200-20;
+  [[cx,10],[cx+70,18],[cx+140,8]].forEach(([x,y])=>{
+    px(x,y,18,4,'#ffffff');px(x+3,y-3,12,3,'#ffffff');px(x+6,y+4,10,2,'#e8f4ff');
+  });
+  // far hills
+  for(let x=0;x<W;x++){
+    const hgt=6+Math.round(3*Math.sin(x*0.08)+2*Math.sin(x*0.21));
+    px(x,54-hgt,1,hgt+2,'#7ac74f');
+  }
+  band(54,60,'#5fae3f');
+  // ground
+  band(60,64,'#58b04a');band(64,90,'#8a5a33');
+  for(let i=0;i<40;i++){
+    const x=(i*37)%W, y=66+((i*13)%22);
+    px(x,y,2,1,'#6e4426');
+  }
+  // path
+  px(60,62,40,28,'#c9a06a');px(60,62,40,2,'#e0bb85');
+  for(let i=0;i<14;i++)px(64+((i*11)%34),66+((i*7)%20),2,1,'#a9824f');
+  // left house
+  px(8,40,30,22,'#c9a06a');px(8,40,30,2,'#e0bb85');
+  px(5,32,36,9,'#b04a3a');px(5,32,36,2,'#d86a55');
+  for(let i=0;i<6;i++)px(5+i*6,32,3,9,i%2?'#b04a3a':'#9c3f31');
+  px(20,50,8,12,'#5e3a16');px(27,44,6,6,'#8fe3ff');px(12,44,6,6,'#8fe3ff');
+  // right stall
+  px(120,46,28,16,'#a06a3a');px(118,42,32,4,'#d86a55');
+  px(122,50,8,8,'#f2c744');px(134,50,8,8,'#e08a2b');
+  // quest board
+  px(72,44,16,18,'#7a4a22');px(74,46,12,10,'#f0ece0');
+  px(76,48,8,1,'#8a5a33');px(76,50,8,1,'#8a5a33');px(76,52,5,1,'#8a5a33');
+  px(78,42,4,2,'#5e3a16');
+}
+
+function bgForest(t){
+  band(0,30,'#1d3a4a');band(30,50,'#16303f');
+  // moon
+  px(126,8,12,12,'#e8e8c8');px(124,10,4,8,'#e8e8c8');px(136,10,4,8,'#e8e8c8');
+  px(128,10,8,8,'#d6d6b0');
+  // trees back
+  for(let x=0;x<W;x+=14){
+    const hgt=26+((x*7)%10);
+    px(x+5,58-hgt,4,hgt,'#1f4a33');
+    for(let i=0;i<5;i++)px(x+2+i*2,58-hgt+i*4,10-i*2,3,'#2a5e40');
+    px(x+5,56,4,6,'#3a2a1a');
+  }
+  // trees front darker
+  for(let x=6;x<W;x+=22){
+    px(x+6,66,5,8,'#14261c');
+    for(let i=0;i<4;i++)px(x+2+i*3,52+i*4,14-i*3,4,'#16301f');
+  }
+  band(62,66,'#2f5e3a');band(66,90,'#3a2a1a');
+  for(let i=0;i<30;i++)px((i*29)%W,68+((i*11)%20),2,1,'#2a1e12');
+  // fireflies
+  for(let i=0;i<8;i++){
+    const fx=(i*23+Math.sin(t*0.05+i)*6)%W, fy=30+((i*17)%30)+Math.cos(t*0.04+i)*3;
+    px(fx|0,fy|0,1,1,'#c8ff6a');
+  }
+}
+
+function bgCastle(t){
+  band(0,90,'#241636');
+  band(0,50,'#1c1030');
+  // columns
+  [10,44,104,138].forEach(x=>{px(x,0,8,74,'#3e2c56');px(x,0,2,74,'#55406f');px(x+6,0,2,74,'#2a1c3c');});
+  // arch
+  px(52,10,44,6,'#3e2c56');px(56,6,36,6,'#3e2c56');px(62,3,24,4,'#3e2c56');
+  // floor
+  band(74,90,'#2a1c3c');band(74,76,'#4a3566');
+  for(let x=0;x<W;x+=10)px(x,76,1,14,'#1c1030');
+  // torches
+  [30,118].forEach((x,i)=>{
+    px(x,28,3,10,'#5e3a16');
+    const fl=2+Math.round(Math.sin(t*0.3+i*2)*1.5);
+    px(x-1,24-fl,5,5+fl,'#ff8a2b');px(x,22-fl,3,4,'#ffd24a');px(x,26,3,4,'#ff5a1a');
+  });
+  // window glow
+  px(70,20,8,12,'#ff9a3c');px(72,22,4,8,'#ffd24a');
+}
+
+function bgShop(t){
+  band(0,90,'#3a2418');
+  band(0,40,'#4a2e1c');
+  // wooden wall planks
+  for(let x=0;x<W;x+=12)px(x,0,1,64,'#2e1c10');
+  // hanging ducks
+  [24,52,96,124].forEach((x,i)=>{
+    px(x+5,6,2,6,'#5e3a16');
+    px(x,12,12,18,'#a8321f');px(x+1,13,10,4,'#c8452a');
+    px(x+2,26,8,4,'#7a2214');
+    const gl=1+Math.round(Math.sin(t*0.1+i)*0.5);
+    px(x+3,14,3,10,'#e06a3a');
+  });
+  // counter
+  band(62,90,'#8a5a33');band(62,66,'#b07a45');band(66,68,'#6e4426');
+  for(let x=0;x<W;x+=8)px(x,68,1,22,'#7a4a22');
+  // lantern glow
+  const gl=6+Math.round(Math.sin(t*0.12)*2);
+  px(78,8,4,6,'#5e3a16');px(76,14,8,8,'#ff8a2b');px(77,15,6,6,'#ffd24a');
+  // steam
+  for(let i=0;i<6;i++){
+    const sy=(t*0.4+i*8)%40;
+    px(70+Math.sin(t*0.08+i)*3,58-sy,2,2,'#ffffff88');
+  }
+}
+
+function bgTitle(t){
+  band(0,90,'#0b0722');
+  // stars
+  for(let i=0;i<50;i++){
+    const x=(i*37)%W,y=(i*23)%70;
+    const tw=(Math.sin(t*0.1+i)>0.3)?'#ffffff':'#6a5fa0';
+    px(x,y,1,1,tw);
+  }
+  // big duck spotlight
+  px(40,20,80,50,'#1a1030');
+}
+
+/* =========================================================
+   AUDIO — tiny chiptune engine (WebAudio)
+   ========================================================= */
+let AC=null, muted=false, musicTimer=null, nextNoteTime=0, stepIdx=0;
+const BPM=150, STEP=60/BPM/2; // 8th note
+const LEAD=[72,76,79,76,72,76,79,84,81,79,77,76,74,72,74,76,
+            72,76,79,76,72,76,79,84,86,84,81,79,77,76,74,72];
+const BASS=[48,55,48,55,43,50,43,50,45,52,45,52,41,48,41,48];
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function ensureAudio(){
+  if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+  if(AC&&AC.state==='suspended')AC.resume();
+}
+function tone(freq,start,dur,type='square',vol=0.05,slideTo=null){
+  if(!AC||muted)return;
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.setValueAtTime(freq,start);
+  if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,start+dur);
+  g.gain.setValueAtTime(vol,start);
+  g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+  o.connect(g);g.connect(AC.destination);
+  o.start(start);o.stop(start+dur+0.02);
+}
+function noise(start,dur,vol=0.08){
+  if(!AC||muted)return;
+  const len=AC.sampleRate*dur,buf=AC.createBuffer(1,len,AC.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  const s=AC.createBufferSource();s.buffer=buf;
+  const g=AC.createGain();g.gain.value=vol;
+  s.connect(g);g.connect(AC.destination);s.start(start);
+}
+function scheduleMusic(){
+  if(!AC)return;
+  while(nextNoteTime<AC.currentTime+0.15){
+    const li=stepIdx%LEAD.length, bi=Math.floor(stepIdx/2)%BASS.length;
+    tone(mtof(LEAD[li]),nextNoteTime,STEP*0.9,'square',0.035);
+    if(stepIdx%2===0)tone(mtof(BASS[bi]),nextNoteTime,STEP*1.6,'triangle',0.06);
+    nextNoteTime+=STEP;stepIdx++;
+  }
+}
+function startMusic(){
+  ensureAudio();if(!AC)return;
+  if(musicTimer)return;
+  nextNoteTime=AC.currentTime+0.05;stepIdx=0;
+  musicTimer=setInterval(scheduleMusic,40);
+}
+function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}}
+// sfx
+const sfx={
+  select(){ensureAudio();const t=AC?AC.currentTime:0;tone(880,t,0.06,'square',0.06);},
+  slash(){ensureAudio();const t=AC?AC.currentTime:0;noise(t,0.12,0.09);tone(900,t,0.1,'sawtooth',0.04,200);},
+  hit(){ensureAudio();const t=AC?AC.currentTime:0;tone(160,t,0.12,'square',0.07,60);noise(t,0.08,0.06);},
+  hurt(){ensureAudio();const t=AC?AC.currentTime:0;tone(220,t,0.18,'sawtooth',0.06,90);},
+  levelup(){ensureAudio();const t=AC?AC.currentTime:0;[72,76,79,84,88].forEach((n,i)=>tone(mtof(n),t+i*0.09,0.16,'square',0.06));},
+  victory(){ensureAudio();const t=AC?AC.currentTime:0;[72,76,79,84,79,84,88].forEach((n,i)=>tone(mtof(n),t+i*0.11,0.2,'square',0.055));},
+  quack(){ensureAudio();const t=AC?AC.currentTime:0;tone(520,t,0.1,'sawtooth',0.07,300);tone(480,t+0.12,0.12,'sawtooth',0.07,260);},
+};
+
+/* =========================================================
+   SCENE STATE + RENDER LOOP
+   ========================================================= */
+let scene={bg:bgTitle,actors:[]};
+let effects=[]; // {type,x,y,t0,life}
+let frame=0;
+
+function setScene(bg,actors){scene={bg,actors:actors||[]};}
+
+function drawEffects(t){
+  effects=effects.filter(e=>(t-e.t0)<e.life);
+  effects.forEach(e=>{
+    const p=(t-e.t0)/e.life;
+    if(e.type==='slash'){
+      ctx.strokeStyle=p<0.5?'#ffffff':'#ffd24a';
+      ctx.lineWidth=1;
+      const ox=e.x,oy=e.y;
+      for(let i=0;i<3;i++){
+        const off=i*3-p*4;
+        ctx.beginPath();
+        ctx.moveTo(ox-10+off,oy-12+i*2);
+        ctx.lineTo(ox+8+off,oy+10-i*2);
+        ctx.stroke();
+      }
+    }else if(e.type==='spark'){
+      for(let i=0;i<6;i++){
+        const a=i/6*Math.PI*2,d=p*10;
+        px(e.x+Math.cos(a)*d,e.y+Math.sin(a)*d,1,1,p<0.5?'#ffd24a':'#ff8a2b');
+      }
+    }else if(e.type==='steam'){
+      for(let i=0;i<5;i++){
+        const sy=(p*20+i*6)%24;
+        px(e.x+Math.sin(p*6+i)*2,e.y-sy,2,2,'#ffffff');
+      }
+    }
+  });
+}
+
+function render(){
+  const t=frame++;
+  ctx.clearRect(0,0,W,H);
+  scene.bg(t);
+  scene.actors.forEach(a=>{
+    const bob=a.bob?Math.round(Math.sin(t*0.12+a.bob)*1):0;
+    const flashing=a.flash&&a.flash>t;
+    if(flashing)spritePal(a.map,WHITE_PAL,a.x,a.y+bob,a.scale||1,a.flip);
+    else sprite(a.map,a.x,a.y+bob,a.scale||1,a.flip);
+  });
+  drawEffects(t);
+  requestAnimationFrame(render);
+}
+
+/* flash a sprite white by swapping palette temporarily */
+function flashActor(actor,dur=8){
+  const t=frame;actor.flash=t+dur;
+}
+
+/* =========================================================
+   UI helpers
+   ========================================================= */
+const $=id=>document.getElementById(id);
+const dlg=$('dlg'),speaker=$('speaker'),textEl=$('text'),caret=$('caret');
+const heroPanel=$('heroPanel'),enemyPanel=$('enemyPanel');
+const banner=$('banner'),banBig=$('banBig'),banSmall=$('banSmall');
+
+let inputResolver=null,typing=false,finishTyping=false;
+function waitClick(){return new Promise(r=>{inputResolver=r;});}
+function delay(ms){return new Promise(r=>setTimeout(r,ms));}
+
+function primaryInput(){
+  if(typing){finishTyping=true;return;}
+  if(inputResolver){const r=inputResolver;inputResolver=null;r();}
+}
+stage.addEventListener('click',e=>{
+  if(e.target===$('mute')||e.target===$('replay'))return;
+  ensureAudio();primaryInput();
+});
+window.addEventListener('keydown',e=>{
+  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();ensureAudio();primaryInput();}
+});
+
+async function say(who,text,narr=false){
+  speaker.textContent=who;
+  speaker.className=narr?'narr':'';
+  textEl.textContent='';
+  caret.style.display='none';
+  dlg.classList.add('show');
+  typing=true;finishTyping=false;
+  for(let i=0;i<text.length;i++){
+    if(finishTyping){textEl.textContent=text;break;}
+    textEl.textContent=text.slice(0,i+1);
+    await delay(38);
+  }
+  typing=false;finishTyping=false;
+  caret.style.display='block';
+  await waitClick();
+  sfx.select();
+}
+function hideDlg(){dlg.classList.remove('show');}
+
+async function showBanner(big,small,dur=1400){
+  banBig.textContent=big;banSmall.textContent=small||'';
+  banner.classList.add('show');
+  await delay(dur);
+  banner.classList.remove('show');
+  await delay(250);
+}
+
+function spawnDmg(xPct,yPct,txt,cls=''){
+  const el=document.createElement('div');
+  el.className='dmg '+cls;el.textContent=txt;
+  el.style.left=xPct+'%';el.style.top=yPct+'%';
+  stage.appendChild(el);
+  setTimeout(()=>el.remove(),1000);
+}
+function shake(){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake');}
+
+/* =========================================================
+   GAME STATE
+   ========================================================= */
+const hero={level:1,hp:50,maxhp:50,atk:12,def:6,exp:0,next:30};
+function updHeroUI(){
+  $('lvTxt').textContent='Lv.'+hero.level;
+  const pct=Math.max(0,hero.hp/hero.maxhp*100);
+  const f=$('hpFill');f.style.width=pct+'%';
+  f.className=pct<25?'crit':pct<55?'low':'';
+  $('hpTxt').textContent=Math.max(0,Math.round(hero.hp))+'/'+hero.maxhp;
+  $('expFill').style.width=Math.min(100,hero.exp/hero.next*100)+'%';
+}
+function updEnemyUI(en){
+  $('enName').textContent=en.name;
+  $('enFill').style.width=Math.max(0,en.hp/en.maxhp*100)+'%';
+}
+
+async function levelUpCheck(){
+  while(hero.exp>=hero.next){
+    hero.exp-=hero.next;
+    hero.level++;
+    hero.maxhp+=12;hero.hp=hero.maxhp;
+    hero.atk+=5;hero.def+=3;
+    hero.next=Math.round(hero.next*1.9);
+    sfx.levelup();
+    updHeroUI();
+    await showBanner('LEVEL UP!','Lv.'+(hero.level-1)+' → Lv.'+hero.level+'　攻击+5 防御+3',1600);
+    spawnDmg(20,30,'HP MAX!','heal');
+  }
+  updHeroUI();
+}
+
+/* =========================================================
+   BATTLE
+   ========================================================= */
+const heroActor={map:HERO,x:34,y:40,scale:2,flip:false,bob:1};
+let enemyActor=null;
+
+async function battle(en){
+  enemyActor={map:en.sprite,x:96,y:en.sprite===BOSS?28:40,scale:2,flip:true,bob:2};
+  scene.actors=[heroActor,enemyActor];
+  enemyPanel.classList.add('show');
+  en.hp=en.maxhp;updEnemyUI(en);
+  await say('系统','「'+en.name+'」出现了！',true);
+
+  // battle loop
+  while(en.hp>0){
+    // hero attack
+    sfx.slash();
+    heroActor.x=52;await delay(90);
+    effects.push({type:'slash',x:104,y:58,t0:frame,life:14});
+    const dmg=Math.max(2,hero.atk-en.def+Math.floor(Math.random()*6)-2);
+    en.hp-=dmg;updEnemyUI(en);
+    flashActor(enemyActor,8);
+    spawnDmg(70,40,'-'+dmg);
+    sfx.hit();shake();
+    await delay(120);
+    heroActor.x=34;
+    await delay(360);
+    if(en.hp<=0)break;
+    // enemy attack
+    sfx.hurt();
+    enemyActor.x=88;await delay(90);
+    const inc=Math.max(1,en.atk-hero.def+Math.floor(Math.random()*5)-2);
+    hero.hp=Math.max(1,hero.hp-inc);updHeroUI();
+    flashActor(heroActor,8);
+    spawnDmg(28,40,'-'+inc);
+    shake();
+    await delay(120);
+    enemyActor.x=96;
+    await delay(360);
+  }
+  // victory
+  sfx.victory();
+  scene.actors=[heroActor];
+  enemyPanel.classList.remove('show');
+  await showBanner('VICTORY!','战斗胜利',1200);
+  hero.exp+=en.exp;
+  spawnDmg(20,26,'+'+en.exp+' EXP','exp');
+  updHeroUI();
+  await delay(500);
+  await levelUpCheck();
+}
+
+/* =========================================================
+   SCRIPT (the "film")
+   ========================================================= */
+async function play(){
+  // reset
+  hero.level=1;hero.hp=50;hero.maxhp=50;hero.atk=12;hero.def=6;hero.exp=0;hero.next=30;
+  updHeroUI();
+  heroPanel.classList.remove('show');enemyPanel.classList.remove('show');
+  hideDlg();$('end').classList.remove('show');
+  heroActor.x=34;heroActor.map=HERO;
+
+  // ---- TITLE ----
+  setScene(bgTitle,[]);
+  // animated title duck on canvas
+  const titleActor={map:DUCK,x:64,y:24,scale:2,bob:1};
+  scene.actors=[titleActor];
+  $('title').classList.remove('hide');
+  $('mute').classList.add('show');
+  await waitClick();
+  sfx.select();startMusic();
+  $('title').classList.add('hide');
+  await delay(600);
+
+  // ---- INTRO: village ----
+  setScene(bgVillage,[]);
+  heroActor.x=70;heroActor.y=44;heroActor.flip=false;
+  scene.actors=[heroActor];
+  heroPanel.classList.add('show');
+  await say('旁白','相传，在世界的尽头，有一家传奇烧腊店。',true);
+  await say('旁白','店里那只「广式脆皮鸭」，皮脆肉嫩，入口即化。',true);
+  heroActor.map=HERO;
+  await say('勇者','「我走遍千山万水……只为吃到那一口脆皮鸭！」');
+  await say('村民','「勇者，前方妖魔横行，你可要小心啊。」');
+  await say('勇者','「区区小怪，怎挡得住我！出发！」');
+
+  // ---- BATTLE 1: slime (forest) ----
+  setScene(bgForest,[]);
+  heroActor.x=34;heroActor.y=46;
+  await battle({name:'史莱姆',hp:40,maxhp:40,atk:6,def:2,exp:30,sprite:SLIME});
+  await say('旁白','勇者击败了史莱姆，感到力量在体内涌动……',true);
+
+  // ---- BATTLE 2: goblin (forest, deeper) ----
+  await say('勇者','「前面还有更强的家伙……正好，练级！」');
+  await battle({name:'哥布林',hp:75,maxhp:75,atk:13,def:6,exp:80,sprite:GOBLIN});
+  await say('系统','获得经验值，勇者越来越强了！',true);
+
+  // ---- BATTLE 3: boss (castle) ----
+  setScene(bgCastle,[]);
+  heroActor.x=30;heroActor.y=46;
+  await say('旁白','魔王城深处，一股强大的气息逼近……',true);
+  await say('魔王','「想吃到脆皮鸭？先过我这关！」');
+  await battle({name:'魔王',hp:150,maxhp:150,atk:21,def:12,exp:200,sprite:BOSS});
+  await say('勇者','「呼……终于打倒了魔王！」');
+
+  // ---- VICTORY: arrive at shop ----
+  setScene(bgShop,[]);
+  heroActor.x=30;heroActor.y=42;heroActor.flip=false;
+  scene.actors=[heroActor];
+  await say('旁白','历经千辛万苦，勇者终于推开了烧腊店的大门。',true);
+  await say('老板','「欢迎光临！一只广式脆皮鸭，马上就好！」');
+  await say('勇者','「就是它……我梦寐以求的那一只！」');
+
+  // ---- FEAST ----
+  const duckActor={map:DUCK,x:66,y:34,scale:2,bob:0};
+  heroActor.x=22;heroActor.y=40;
+  scene.actors=[heroActor,duckActor];
+  sfx.quack();
+  await say('旁白','油亮的脆皮，热气腾腾，咔嚓一声——',true);
+  // steam effect + bite
+  effects.push({type:'steam',x:82,y:40,t0:frame,life:60});
+  await delay(400);
+  spawnDmg(56,34,'咔嚓！');
+  sfx.slash();
+  await delay(300);
+  heroActor.map=HERO_HAPPY;
+  hero.hp=hero.maxhp;updHeroUI();
+  spawnDmg(20,32,'HP MAX!','heal');
+  await say('勇者','「就是这一口！皮脆肉嫩……值了！」');
+  await showBanner('幸福度 MAX','HP 全满 · 广式脆皮鸭 · 达成',1800);
+  await say('旁白','升级，打怪，只为吃到这一口广式脆皮鸭。',true);
+
+  // ---- END ----
+  stopMusic();
+  setScene(bgTitle,[]);
+  hideDlg();heroPanel.classList.remove('show');
+  $('end').classList.add('show');
+}
+
+/* =========================================================
+   CONTROLS
+   ========================================================= */
+$('mute').addEventListener('click',e=>{
+  e.stopPropagation();ensureAudio();
+  muted=!muted;
+  $('mute').textContent=muted?'✕':'♪';
+  $('mute').style.color=muted?'#8a7fc0':'#ffe27a';
+  if(!muted)startMusic();
+});
+$('replay').addEventListener('click',e=>{
+  e.stopPropagation();sfx.select();startMusic();
+  $('end').classList.remove('show');
+  play();
+});
+
+// start render loop
+requestAnimationFrame(render);
+// preload: kick off but title waits for click
+play();
+</script>
+</body>
+</html>
